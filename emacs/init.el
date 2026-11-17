@@ -2686,26 +2686,38 @@ WP は SOMEDAY 以外の未完了 TODO で、見出しに進捗クッキーが�
                (forward-line 1)
                (not (re-search-forward "^\\*+ +\\(?:NEXT\\|STARTED\\)\\(?: \\|$\\)" end t)))))))
 
+  (defconst my/org-agenda-category-width 18
+    "agenda の todo 行のカテゴリー欄の幅。末尾の「:」を含む。")
+
   (defun my/org-agenda-category-label ()
-    "agenda の prefix のカテゴリー欄の文字列を返す。
-/wp/ 配下で #+CATEGORY が無くファイル名が代用されている場合は、
-最上位見出しの題名（TODO キーワード・進捗クッキーを除く）を幅 10 に詰めて使う。
-それ以外は org の %-12:c と同じく、カテゴリーを幅 12 に右詰めで埋める。"
-    (let* ((cat (or (org-get-category) ""))
-           (file (buffer-file-name (org-base-buffer (current-buffer)))))
-      (if (and file
-               (string-match-p "/wp/" file)
-               (equal cat (file-name-base file)))
-          (let ((title (save-excursion
+    "agenda の prefix のカテゴリー欄の文字列を返す。幅は my/org-agenda-category-width。
+/wp/ 配下の WP は、最上位見出しの題名（TODO キーワード・進捗クッキーを除く）を使う。
+#+CATEGORY が無くファイル名が代用されていれば題名を詰める。
+#+CATEGORY があれば「案件名/題名」にし、案件名は幅 8 まで、題名は残りに詰める。
+それ以外はカテゴリーを右詰めで埋める。"
+    (let* ((w my/org-agenda-category-width)
+           (cat (or (org-get-category) ""))
+           (file (buffer-file-name (org-base-buffer (current-buffer))))
+           (wp (and file (string-match-p "/wp/" file)))
+           (title (and wp
+                       (save-excursion
                          (org-back-to-heading t)
                          (while (> (org-current-level) 1) (org-up-heading-safe))
                          (string-trim
                           (replace-regexp-in-string
-                           "\\[[0-9/%]*\\]" "" (or (nth 4 (org-heading-components)) ""))))))
-            (truncate-string-to-width
-             (concat (truncate-string-to-width title 10 nil nil "…") ":")
-             12 nil ?\s))
-        (truncate-string-to-width (concat cat ":") 12 nil ?\s))))
+                           "\\[[0-9/%]*\\]" "" (or (nth 4 (org-heading-components)) "")))))))
+      (cond
+       ((and wp (equal cat (file-name-base file)))
+        (truncate-string-to-width
+         (concat (truncate-string-to-width title (- w 2) nil nil "…") ":")
+         w nil ?\s))
+       ((and wp (not (string-empty-p cat)))
+        (let* ((c (truncate-string-to-width cat 8 nil nil "…"))
+               (rest (- w (string-width c) 2)))
+          (truncate-string-to-width
+           (concat c "/" (truncate-string-to-width title rest) ":")
+           w nil ?\s)))
+       (t (truncate-string-to-width (concat cat ":") w nil ?\s)))))
 
   (defun my/org-agenda-skip-unless-stuck-wp ()
     "止まっている WP 以外を agenda から外す skip 関数。"
