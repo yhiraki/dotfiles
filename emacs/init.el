@@ -2426,7 +2426,7 @@ org-capture は保存先より先にテンプレートを評価するので、�
   )
 
 ;;; よく行く場所へ移動する（SPC j）
-;; 日付で変わる場所（今日の journal・schedule・screening）は呼ぶたびに計算する。
+;; 日付で変わる場所（今日の journal・schedule）は呼ぶたびに計算する。
 (defun my/jump--roam (&rest parts)
   "org-roam-directory の下のパスを返す。"
   (expand-file-name (mapconcat #'identity parts "/") org-roam-directory))
@@ -2457,21 +2457,6 @@ org-capture は保存先より先にテンプレートを評価するので、�
   (interactive)
   (find-file (my/jump--roam "journal" (my/jump--day) "schedule.org")))
 
-(defun my/jump-screening ()
-  "今日の screening.org を開く。今日の分が無ければ一番新しいものを開く。"
-  (interactive)
-  (let ((today (my/jump--roam "secret" "journal" (my/jump--day) "screening.org")))
-    (if (file-exists-p today)
-        (find-file today)
-      (let ((latest (car (last (sort (file-expand-wildcards
-                                      (my/jump--roam "secret" "journal" "*" "*" "*" "screening.org"))
-                                     #'string<)))))
-        (if (not latest)
-            (user-error "screening.org がありません")
-          (message "今日の分は無いので最新の %s を開きます"
-                   (file-relative-name latest org-roam-directory))
-          (find-file latest))))))
-
 (defun my/jump--pj-slugs ()
   (directory-files (my/jump--roam "secret" "pj") nil "\\`[^.]"))
 
@@ -2487,8 +2472,7 @@ org-capture は保存先より先にテンプレートを評価するので、�
   (append
    '(("journal（今日）"        . my/jump-journal-today)
      ("journal secret（今日）" . my/jump-secret-journal-today)
-     ("schedule（今日）"       . my/jump-schedule)
-     ("screening"              . my/jump-screening))
+     ("schedule（今日）"       . my/jump-schedule))
    (mapcar (lambda (s) (cons (concat "pj " s) (apply-partially #'my/jump-pj s)))
            (my/jump--pj-slugs))))
 
@@ -2504,7 +2488,6 @@ org-capture は保存先より先にテンプレートを評価するので、�
     (kbd "<leader>j j")   #'my/jump-journal-today
     (kbd "<leader>j J")   #'my/jump-secret-journal-today
     (kbd "<leader>j s")   #'my/jump-schedule
-    (kbd "<leader>j S")   #'my/jump-screening
     (kbd "<leader>j p")   #'my/jump-pj
     (kbd "<leader>j SPC") #'my/jump))
 
