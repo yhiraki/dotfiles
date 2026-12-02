@@ -3534,6 +3534,14 @@ EXTRA-FILTERS are additional rg glob patterns (e.g. \"!**/foo/**\")."
       (advice-remove 'evil-collection-org-setup 'my/evil-collection-org-setup-extra))
     (advice-add 'evil-collection-org-setup :after 'my/evil-collection-org-setup-extra)
 
+    ;; evil-collection 2026-10 版で入った org-agenda は、アジェンダの t を org-agenda-todo（選ぶメニュー）で上書きする。
+    ;; t だけを次の TODO 状態へ進める自作のコマンドに戻す。
+    (defun my/evil-collection-org-agenda-setup-extra ()
+      (evil-collection-define-key 'normal 'org-agenda-mode-map
+        "t" 'my/org-agenda-todo-next)
+      (advice-remove 'evil-collection-org-agenda-setup 'my/evil-collection-org-agenda-setup-extra))
+    (advice-add 'evil-collection-org-agenda-setup :after 'my/evil-collection-org-agenda-setup-extra)
+
     (setq evil-collection-mode-list (delete 'vterm evil-collection-mode-list))
     (evil-set-initial-state 'vterm-mode 'emacs)
 
